@@ -180,9 +180,13 @@ class Message {
         SpecAnCaptured = 121,
         SpecAnSlice = 122,
         WMBusPacketMessageID = 123,
-        DmrBurst = 124,
-        DmrDebug = 125,
-        DmrEmbeddedSignalling = 126,
+        VDL2Frame = 124,
+        SubGhzChatPacket = 125,
+        HorusPacket = 126,
+        HorusRxStatus = 127,
+        DmrBurst = 128,
+        DmrDebug = 129,
+        DmrEmbeddedSignalling = 130,
         MAX
     };
 
@@ -492,6 +496,37 @@ class FT8RxStatusMessage : public Message {
 
     SyncState state;
     uint8_t decode_count;
+};
+
+/* A Horus Binary frame that passed its CRC. The payload is passed on raw (CRC
+ * included); the Horus RX app decodes the v1/v2 struct or the v3 ASN.1 content. */
+class HorusPacketMessage : public Message {
+   public:
+    static constexpr size_t max_size = 128;
+
+    constexpr HorusPacketMessage()
+        : Message{ID::HorusPacket} {
+    }
+
+    uint8_t data[max_size]{};
+    uint8_t size{0};
+    uint8_t version{0};         // 1, 2 or 3
+    uint8_t bits_corrected{0};  // Golay-corrected bit errors
+    int16_t snr_x10{0};         // per-symbol SNR, dB * 10
+    int16_t freq_hz{0};         // centre of the four tones, relative to the tuned frequency
+};
+
+/* Horus RX link state, sent twice a second. */
+class HorusRxStatusMessage : public Message {
+   public:
+    constexpr HorusRxStatusMessage()
+        : Message{ID::HorusRxStatus} {
+    }
+
+    int16_t tone_hz[4]{};     // estimated tones relative to the tuned frequency
+    int16_t snr_x10{0};       // per-symbol SNR, dB * 10
+    int16_t signal_x10{0};    // tone power over the spectrum noise floor, dB * 10
+    bool tones_valid{false};  // four tones have been found at least once
 };
 
 class TPMSPacketMessage : public Message {
@@ -940,15 +975,19 @@ struct ReplayConfig {
     uint64_t baseband_bytes_received;
     FIFO<StreamBuffer*>* fifo_buffers_empty;
     FIFO<StreamBuffer*>* fifo_buffers_full;
+    // Opt-in only for native C8 direct IQ Replay. Audio/GPS default unchanged.
+    const bool input_is_c8;
 
     constexpr ReplayConfig(
         const size_t read_size,
-        const size_t buffer_count)
+        const size_t buffer_count,
+        bool input_is_c8 = false)
         : read_size{read_size},
           buffer_count{buffer_count},
           baseband_bytes_received{0},
           fifo_buffers_empty{nullptr},
-          fifo_buffers_full{nullptr} {
+          fifo_buffers_full{nullptr},
+          input_is_c8{input_is_c8} {
     }
 };
 
@@ -1115,6 +1154,9 @@ enum class OversampleRate : uint8_t {
     /* Use either to indicate there's no oversampling needed. */
     None = 1,
     x1 = None,
+
+    /* Replay-only x2; Capture's historical selection is unchanged. */
+    x2 = 2,
 
     /* Oversample rate of 4 times the sample rate. */
     x4 = 4,
@@ -1298,25 +1340,31 @@ class SSTVConfigureMessage : public Message {
    public:
     constexpr SSTVConfigureMessage(
         const uint8_t vis_code,
-        const uint32_t pixel_duration)
+        const uint32_t pixel_duration,
+        const uint8_t modulation)
         : Message{ID::SSTVConfigure},
           vis_code(vis_code),
-          pixel_duration(pixel_duration) {
+          pixel_duration(pixel_duration),
+          modulation(modulation) {
     }
 
     const uint8_t vis_code;
     const uint32_t pixel_duration;
+    const uint8_t modulation;  // sstv::sstv_modulation
 };
 
 class SSTVRXConfigureMessage : public Message {
    public:
     constexpr SSTVRXConfigureMessage(
-        const uint8_t code)
+        const uint8_t code,
+        const uint8_t modulation)
         : Message{ID::SSTVRXConfigure},
-          code(code) {
+          code(code),
+          modulation(modulation) {
     }
 
     const uint8_t code;
+    const uint8_t modulation;  // sstv::sstv_modulation
 };
 
 class SSTVRXProgressMessage : public Message {
@@ -1578,6 +1626,8 @@ class WeatherDataMessage : public Message {
     }
     uint8_t sensorType = 0;
     uint64_t decode_data = 0;
+    uint8_t payload_len = 0;
+    uint8_t payload[32]{};  // raw frame for protocols longer than 64 bits (WS_MAX_PAYLOAD)
 };
 
 class SubGhzDDataMessage : public Message {
@@ -2122,6 +2172,31 @@ struct RDSGroupMessage : public Message {
     bool is_debug;
     uint32_t debug_1;
     uint32_t debug_2;
+};
+
+// One AVLC frame from VHF Data Link mode 2 (vdl2_rx), FCS checked and taken off.
+struct VDL2FrameMessage : public Message {
+    static constexpr size_t MAX_LENGTH = 320;
+
+    constexpr VDL2FrameMessage()
+        : Message{ID::VDL2Frame} {}
+
+    uint16_t length{0};    // as received; the data holds at most MAX_LENGTH of it
+    int16_t offset_hz{0};  // carrier offset seen at the sync
+    uint8_t data[MAX_LENGTH]{};
+};
+
+// One CC1101 packet for the Sub-GHz chat (subghz_chat), CRC checked.
+struct SubGhzChatPacketMessage : public Message {
+    static constexpr size_t MAX_LENGTH = 60;
+    // receiver noise for the app's encryption, kept up by the image at the start of bb_data
+    static constexpr size_t NOISE_POOL_BYTES = 32;
+
+    constexpr SubGhzChatPacketMessage()
+        : Message{ID::SubGhzChatPacket} {}
+
+    uint8_t length{0};
+    uint8_t data[MAX_LENGTH]{};
 };
 
 struct TetraBurstMessage : public Message {

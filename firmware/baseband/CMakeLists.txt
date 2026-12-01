@@ -325,14 +325,16 @@ macro(DeclareTargets chunk_tag name)
 	target_link_libraries(${PROJECT_NAME}.elf ${LIBS})
 
 	target_link_libraries(${PROJECT_NAME}.elf -Wl,-Map=${PROJECT_NAME}.map)
-	target_link_libraries(${PROJECT_NAME}.elf -Wl,--print-memory-usage)
+	if(VERBOSE_BUILD)
+		target_link_libraries(${PROJECT_NAME}.elf -Wl,--print-memory-usage)
+	endif()
 
 	if(add_to_firmware)
 
 		add_custom_command(
 			OUTPUT ${chunk_tag}.bin ${PROJECT_NAME}.img
 			COMMAND ${CMAKE_OBJCOPY} -O binary ${PROJECT_NAME}.elf ${chunk_tag}.bin
-			COMMAND ${LZ4} -f -9 ${chunk_tag}.bin ${PROJECT_NAME}.lz4
+			COMMAND ${LZ4} ${LZ4_FLAGS} ${chunk_tag}.bin ${PROJECT_NAME}.lz4
 			COMMAND ${MAKE_IMAGE_CHUNK} ${PROJECT_NAME}.lz4 ${chunk_tag} ${PROJECT_NAME}.img
 			DEPENDS ${PROJECT_NAME}.elf ${MAKE_IMAGE_CHUNK}
 			VERBATIM
@@ -470,6 +472,7 @@ DeclareTargets(PREP replay)
 
 set(MODE_CPPSRC
 	proc_wideband_spectrum.cpp
+	spec_an_engine.cpp
 )
 DeclareTargets(PSPE wideband_spectrum)
 
@@ -837,6 +840,7 @@ DeclareTargets(PTSK time_sink)
 
 set(MODE_CPPSRC
 	proc_spec_an.cpp
+	spec_an_engine.cpp
 )
 DeclareTargets(PSAN spec_an)
 
@@ -876,6 +880,15 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PDMR dmr_rx)
 
+### Horus RX
+
+set(MODE_CPPSRC
+	proc_horus_rx.cpp
+	horus/horus_demod.cpp
+	horus/horus_frame.cpp
+)
+DeclareTargets(PHRS horus_rx)
+
 ### SD over USB
 
 set(MODE_INCDIR
@@ -892,6 +905,22 @@ set(MODE_CPPSRC
 	proc_wmbus.cpp
 )
 DeclareTargets(PWMB wmbus_rx)
+
+### VDL2 Rx
+
+set(MODE_CPPSRC
+	proc_vdl2.cpp
+	vdl2_decoder.cpp
+)
+DeclareTargets(PVDL vdl2_rx)
+
+### Sub-GHz chat Rx
+
+set(MODE_CPPSRC
+	proc_subghz_chat.cpp
+	cc1101_decoder.cpp
+)
+DeclareTargets(PCHT subghz_chat)
 
 
 set(MODE_CPPSRC
@@ -961,7 +990,7 @@ DeclareTargets(PUSB sd_over_usb)
 set_source_files_properties(${HACKRF_FIRMWARE_BIN_IMAGE} PROPERTIES GENERATED TRUE)
 add_custom_command(
 	OUTPUT hackrf.img
-	COMMAND ${LZ4} -f -9 ${HACKRF_FIRMWARE_BIN_IMAGE} hackrf.lz4
+	COMMAND ${LZ4} ${LZ4_FLAGS} ${HACKRF_FIRMWARE_BIN_IMAGE} hackrf.lz4
 	COMMAND ${MAKE_IMAGE_CHUNK} hackrf.lz4 HRF1 hackrf.img
 	DEPENDS ${HACKRF_FIRMWARE_BIN_IMAGE} hackrf_usb_ram.bin ${MAKE_IMAGE_CHUNK}
 	VERBATIM
