@@ -506,7 +506,8 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PWTH weather)
 
-set(MODE_FLAGS "-O3")
+# MODE_FLAGS stays at -Os for Flash Utility too: at -O3 its image is ~7 KB
+# larger in flash and only just fits the 32 KB baseband limit.
 
 ### Flash Utility
 
