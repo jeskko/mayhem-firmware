@@ -47,7 +47,7 @@
 #include <array>
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 struct CsbkHeader {
     bool crc_ok{false};
@@ -255,6 +255,6 @@ struct StandardCsbk {
 // a grant instead (see csbk_decode_channel_grant()).
 StandardCsbk csbk_decode_standard(const CsbkHeader& header, bool ms_data_sync);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_CSBK_H__*/

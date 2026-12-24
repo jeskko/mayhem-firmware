@@ -29,7 +29,7 @@
 
 #include "dmr_qr1676.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 // Ported verbatim (extracted programmatically from the source, not
@@ -343,4 +343,4 @@ uint8_t qr1676_decode(uint8_t emb_byte0, uint8_t emb_byte1) {
     return static_cast<uint8_t>(code >> 8);
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

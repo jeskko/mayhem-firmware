@@ -55,7 +55,7 @@
 
 #include "dmr_fulllc.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // data72: the 72-bit Embedded LC payload from bptc12877_decode().
 // checksum5: the 5 checksum bits from the same call.
@@ -164,6 +164,6 @@ class EmbeddedSignallingAssembler {
     TalkerAliasAssembler talker_alias_assembler_{};
 };
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_EMBEDDED_LC_H__*/

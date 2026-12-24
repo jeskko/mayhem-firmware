@@ -37,7 +37,7 @@
 
 #include <cstring>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 constexpr int DATASIZE = 9;
@@ -774,4 +774,4 @@ bool rs129_correct(uint8_t codeword[12], uint32_t mask) {
     return true;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

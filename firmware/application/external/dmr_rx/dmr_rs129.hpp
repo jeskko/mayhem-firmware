@@ -61,7 +61,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // codeword: 12 bytes, MSB-first-bit-packed same as the rest of this
 // project's PDU handling (byte 0 = the FIRST 8 bits of the 96-bit PDU,
@@ -78,6 +78,6 @@ namespace dmr {
 // codeword is left unmodified.
 bool rs129_correct(uint8_t codeword[12], uint32_t mask);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_RS129_H__*/

@@ -21,7 +21,7 @@
 
 #include "dmr_bptc12877.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 // Same table as dmr_bptc19696.cpp's HAMMING_15_11_3_PARITY -- confirmed
@@ -119,4 +119,4 @@ bool bptc12877_decode(const uint8_t bits128[128], uint8_t out72[72], uint8_t che
     return ok;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

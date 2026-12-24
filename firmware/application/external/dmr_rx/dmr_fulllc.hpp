@@ -54,7 +54,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 enum class Flco : uint8_t {
     GROUP_VOICE = 0,
@@ -111,6 +111,6 @@ struct ServiceOptions {
 
 ServiceOptions decode_service_options(uint8_t service_options_byte, uint8_t fid);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_FULLLC_H__*/

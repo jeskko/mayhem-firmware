@@ -48,7 +48,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 struct SlotTypeResult {
     bool ok{false};  // true iff corrected_errors <= 3 (guaranteed-correct region for d_min=7)
@@ -65,6 +65,6 @@ SlotTypeResult golay2087_decode(uint32_t word20);
 // data8: color_code<<4 | data_type. Returns the encoded 20-bit codeword.
 uint32_t golay2087_encode(uint8_t data8);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_GOLAY2087_H__*/

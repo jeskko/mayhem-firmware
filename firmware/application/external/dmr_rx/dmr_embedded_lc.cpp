@@ -26,7 +26,7 @@
 
 #include <cstring>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 uint32_t bits_to_u32(const uint8_t* bits, int n) {
@@ -234,4 +234,4 @@ void EmbeddedSignallingAssembler::reset() {
     talker_alias_assembler_.reset();
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

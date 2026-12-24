@@ -48,7 +48,7 @@
 #include <array>
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // Single-CACH-field decode: the 7-bit Hamming(7,4,3)-protected TACT
 // header (Access Type, TC, LCSS) plus the 17-bit unprotected Short LC
@@ -209,6 +209,6 @@ class ShortLcAssembler {
     uint8_t pdu_[36]{};
 };
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_CACH_H__*/

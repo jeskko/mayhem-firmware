@@ -56,7 +56,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // bits196: one bit per byte (0 or 1), raw received (still-interleaved)
 // order, exactly the burst's Info1(98 bits) followed by Info2(98 bits).
@@ -67,6 +67,6 @@ namespace dmr {
 // PDU-level CRC is still the real gate on trusting the content either way).
 bool bptc19696_decode(const uint8_t bits196[196], uint8_t out96[96]);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_BPTC19696_H__*/

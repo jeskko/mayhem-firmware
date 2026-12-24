@@ -23,7 +23,7 @@
 
 #include <cstring>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 // ETSI TS 102 361-1 Annex B.3.4, Tables B.14/B.15: each data bit's 4-bit
@@ -130,4 +130,4 @@ bool bptc19696_decode(const uint8_t bits196[196], uint8_t out96[96]) {
     return ok;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

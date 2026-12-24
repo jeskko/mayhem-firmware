@@ -68,7 +68,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // bits128: one bit per byte (0 or 1), the 4 concatenated 32-bit
 // embedded-signalling fragments (frames B,C,D,E in order).
@@ -84,6 +84,6 @@ namespace dmr {
 // unreliable in that case.
 bool bptc12877_decode(const uint8_t bits128[128], uint8_t out72[72], uint8_t checksum5[5]);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_BPTC12877_H__*/

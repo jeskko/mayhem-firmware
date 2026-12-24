@@ -21,7 +21,7 @@
 
 #include "dmr_cach.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 // Hamming(17,12,3), one 17-bit block: d[0..11]=data, d[12..16]=parity.
@@ -216,4 +216,4 @@ bool ShortLcAssembler::add_fragment(const CachHeader& header, ShortLcResult& res
     return true;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

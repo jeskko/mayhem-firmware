@@ -22,7 +22,7 @@
 #include "dmr_fulllc.hpp"
 #include "dmr_rs129.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 uint32_t bits_to_u32(const uint8_t* bits, int n) {
@@ -95,4 +95,4 @@ ServiceOptions decode_service_options(uint8_t so, uint8_t fid) {
     return r;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

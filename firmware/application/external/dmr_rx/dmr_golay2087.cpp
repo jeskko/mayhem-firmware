@@ -21,7 +21,7 @@
 
 #include "dmr_golay2087.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 namespace {
 
@@ -87,4 +87,4 @@ SlotTypeResult golay2087_decode(uint32_t word20) {
     return result;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr

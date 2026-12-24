@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 
 // Decodes the 16-bit "EMB" (EMbedded signalling Block) field that DMR
 // voice frames B-F carry in place of a real sync word. Per ETSI TS 102
@@ -60,6 +60,6 @@ namespace dmr {
 // PRE-correction raw bits anyway; we use the corrected value.)
 uint8_t qr1676_decode(uint8_t emb_byte0, uint8_t emb_byte1);
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
 
 #endif /*__DMR_QR1676_H__*/

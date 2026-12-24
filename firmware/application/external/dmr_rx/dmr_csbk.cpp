@@ -21,7 +21,7 @@
 
 #include "dmr_csbk.hpp"
 
-namespace dmr {
+namespace ui::external_app::dmr_rx::dmr {
 namespace {
 
 uint64_t bits_to_u64(const uint8_t* bits, int n) {
@@ -250,4 +250,4 @@ StandardCsbk csbk_decode_standard(const CsbkHeader& header, bool ms_data_sync) {
     return result;
 }
 
-}  // namespace dmr
+}  // namespace ui::external_app::dmr_rx::dmr
