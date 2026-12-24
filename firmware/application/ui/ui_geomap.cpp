@@ -45,6 +45,7 @@ GeoPos::GeoPos(
     set_parent_rect({pos, {screen_width, UI_POS_HEIGHT(3)}});
 
     add_children({&labels_position,
+                  &label_alt_position,
                   &label_spd_position,
                   &field_altitude,
                   &field_speed,
@@ -96,10 +97,28 @@ GeoPos::GeoPos(
     field_lon_minutes.on_delta = [this](int32_t d) { adjust_lon(d * 60); };
     field_lon_seconds.on_delta = [this](int32_t d) { adjust_lon(d); };
 
-    text_alt_unit.set(altitude_unit_ ? "m" : "ft");
+    // The altitude field doubles as course over ground for marine targets: the label
+    // and unit follow the unit kind, so callers just pass COG/SOG (issue #2784).
+    switch (altitude_unit_) {
+        case COG:
+            text_alt_unit.set("\xB0");  // 0xB0 is degree ° in the 8x16 font (as used by the Lat/Lon labels)
+            label_alt_position.change_label(0, "CoG:");
+            break;
+        case METERS:
+            text_alt_unit.set("m");
+            break;
+        default:  // FEET
+            text_alt_unit.set("ft");
+            break;
+    }
+
     if (speed_unit_ == KMPH) text_speed_unit.set("kmph");
     if (speed_unit_ == MPH) text_speed_unit.set("mph");
     if (speed_unit_ == KNOTS) text_speed_unit.set("knots");
+    if (speed_unit_ == SOG) {
+        text_speed_unit.set("knots");
+        label_spd_position.change_label(0, "SoG:");
+    }
     if (speed_unit_ == HIDDEN) {
         text_speed_unit.hidden(true);
         label_spd_position.hidden(true);
@@ -132,10 +151,10 @@ void GeoPos::hide_altandspeed() {
 }
 
 void GeoPos::set_altitude(int32_t altitude) {
-    field_altitude.set_value(altitude);
+    field_altitude.set_value(altitude, true, false);
 }
 void GeoPos::set_speed(int32_t speed) {
-    field_speed.set_value(speed);
+    field_speed.set_value(speed, true, false);
 }
 
 void GeoPos::set_lat(float lat) {
@@ -575,8 +594,12 @@ ui::Point GeoMapBase::geo_to_pixel(float lat, float lon) {
  * @param zoom The zoom level.
  * @return The X-coordinate of the tile.
  */
+static double zoom_scale(int zoom) {
+    return (zoom >= 0 && zoom < 31) ? static_cast<double>(1UL << zoom) : 1.0;
+}
+
 int GeoMapBase::lon2tile(double lon, int zoom) {
-    return (int)floor((lon + 180.0) / 360.0 * pow(2.0, zoom));
+    return (int)floor((lon + 180.0) / 360.0 * zoom_scale(zoom));
 }
 
 /**
@@ -589,7 +612,7 @@ int GeoMapBase::lat2tile(double lat, int zoom) {
     // Convert latitude from degrees to radians for trigonometric functions
     double lat_rad = lat * M_PI / 180.0;
     // Perform the Mercator projection calculation
-    return (int)floor((1.0 - log(tan(lat_rad) + 1.0 / cos(lat_rad)) / M_PI) / 2.0 * pow(2.0, zoom));
+    return (int)floor((1.0 - log(tan(lat_rad) + 1.0 / cos(lat_rad)) / M_PI) / 2.0 * zoom_scale(zoom));
 }
 
 void GeoMapBase::set_osm_max_zoom(bool changeboth) {
@@ -653,24 +676,24 @@ void GeoMapBase::draw_map_grid(ui::Rect r) {
 }
 
 double GeoMapBase::tile_pixel_x_to_lon(int x, int zoom) {
-    double map_width = pow(2.0, zoom) * TILE_SIZE;
+    double map_width = zoom_scale(zoom) * TILE_SIZE;
     return (x / map_width * 360.0) - 180.0;
 }
 
 double GeoMapBase::tile_pixel_y_to_lat(int y, int zoom) {
-    double map_height = pow(2.0, zoom) * TILE_SIZE;
+    double map_height = zoom_scale(zoom) * TILE_SIZE;
     double n = M_PI * (1.0 - 2.0 * y / map_height);
     return atan(sinh(n)) * 180.0 / M_PI;
 }
 
 double GeoMapBase::lon_to_pixel_x_tile(double lon, int zoom) {
-    return ((lon + 180.0) / 360.0) * pow(2.0, zoom) * TILE_SIZE;
+    return ((lon + 180.0) / 360.0) * zoom_scale(zoom) * TILE_SIZE;
 }
 
 double GeoMapBase::lat_to_pixel_y_tile(double lat, int zoom) {
     double lat_rad = lat * M_PI / 180.0;
     double sin_lat = sin(lat_rad);
-    return ((1.0 - log((1.0 + sin_lat) / (1.0 - sin_lat)) / (2.0 * M_PI)) / 2.0) * pow(2.0, zoom) * TILE_SIZE;
+    return ((1.0 - log((1.0 + sin_lat) / (1.0 - sin_lat)) / (2.0 * M_PI)) / 2.0) * zoom_scale(zoom) * TILE_SIZE;
 }
 
 bool GeoMapBase::draw_osm_file(int zoom, int tile_x, int tile_y, int relative_x, int relative_y) {

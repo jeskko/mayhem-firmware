@@ -69,6 +69,7 @@
 #include "external/adsbrx/ui_adsb_rx.hpp"
 #include "external/aprs_rx/ui_aprs_rx.hpp"
 #include "external/ais_rx/ais_app.hpp"
+#include "external/odid_rx/odid_app.hpp"
 #include "external/flippertx/ui_flippertx.hpp"
 #endif
 
@@ -116,6 +117,7 @@ const NavigationView::AppList NavigationView::appList = {
     {"adsbrx", "ADS-B", RX, Color::green(), &bitmap_icon_adsb, new ViewFactory<ui::external_app::adsbrx::ADSBRxView>()},
     {"aprsrx", "APRS", RX, Color::green(), &bitmap_icon_aprs, new ViewFactory<ui::external_app::aprs_rx::APRSRXView>()},
     {"aisrx", "AIS", RX, Color::green(), &bitmap_icon_ais, new ViewFactory<ui::external_app::ais_rx::AISAppView>()},
+    {"odidrx", "Drone RID", RX, Color::yellow(), &bitmap_icon_drone, new ViewFactory<ui::external_app::odid_rx::ODIDAppView>()},
 #endif
 #if FLASH_TIER >= 2
     {"analogtv", "Analog TV", RX, Color::yellow(), &bitmap_icon_sstv, new ViewFactory<ui::external_app::analogtv::AnalogTvView>()},
@@ -496,9 +498,21 @@ void SystemStatusView::refresh() {
 
     status_icons.update_layout();
 
-    // Clock status
-    bool external_clk = portapack::clock_manager.get_reference().source == ClockManager::ReferenceSource::External;
-    button_clock_status.set_bitmap(external_clk ? &bitmap_icon_clk_ext : &bitmap_icon_clk_int);
+    // Clock status: distinct icon per reference source (issue #3260):
+    // external SMA/TCXO input, PortaPack onboard TCXO, or HackRF onboard crystal.
+    const Bitmap* clk_bitmap;
+    switch (portapack::clock_manager.get_reference().source) {
+        case ClockManager::ReferenceSource::External:
+            clk_bitmap = &bitmap_icon_clk_ext;
+            break;
+        case ClockManager::ReferenceSource::PortaPack:
+            clk_bitmap = &bitmap_icon_clk_pp;
+            break;
+        default:  // Xtal: HackRF onboard crystal
+            clk_bitmap = &bitmap_icon_clk_int;
+            break;
+    }
+    button_clock_status.set_bitmap(clk_bitmap);
     button_clock_status.set_foreground(pmem::clkout_enabled() ? *Theme::getInstance()->status_active : Theme::getInstance()->fg_light->foreground);
 
     // Antenna DC Bias
@@ -807,6 +821,11 @@ void NavigationView::free_view() {
     remove_child(view());
 }
 
+void NavigationView::release_top_view() {
+    free_view();
+    ExternalItemsMenuLoader::free_bitmaps();
+}
+
 void NavigationView::update_view() {
     const auto& top = view_stack.back();
     auto top_view = top.view.get();
@@ -890,6 +909,7 @@ void add_apps(NavigationView& nav, BtnGridView& grid, app_location_t loc) {
             grid.add_item({app.displayName, app.iconColor, app.icon,
                            [&nav, &app]() {
                             i2cdev::I2CDevManager::set_autoscan_interval(0); //if i navigate away from any menu, turn off autoscan
+                            nav.release_top_view();
                             nav.push_view(app.viewFactory->produce(nav)); }},
                           true);
         }

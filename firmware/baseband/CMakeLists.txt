@@ -311,12 +311,17 @@ include_directories(. ${INCDIR})
 set(BASEBAND_IMAGES)
 set(BASEBAND_EXTERNAL_IMAGES)
 
+# An optional third argument supplies a replacement list of shared objects.
 macro(DeclareTargets chunk_tag name)
 	project("baseband_${name}")
 
 	include(${RULESPATH}/rules.cmake)
 	set_source_files_properties(${MODE_CPPSRC} PROPERTIES COMPILE_FLAGS "${MODE_FLAGS}")
-	add_executable(${PROJECT_NAME}.elf $<TARGET_OBJECTS:baseband_shared> ${MODE_CPPSRC} ${HALSRC} ${PLATFORMSRC})
+	set(shared_objects $<TARGET_OBJECTS:baseband_shared>)
+	if(NOT "${ARGN}" STREQUAL "")
+		set(shared_objects "${ARGN}")
+	endif()
+	add_executable(${PROJECT_NAME}.elf ${shared_objects} ${MODE_CPPSRC} ${HALSRC} ${PLATFORMSRC})
 	set_target_properties(${PROJECT_NAME}.elf PROPERTIES LINK_DEPENDS ${LDSCRIPT})
 	add_definitions(${DEFS})
 	target_compile_definitions(${PROJECT_NAME}.elf PUBLIC "-DBASEBAND_${name}")
@@ -881,6 +886,33 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PDMR dmr_rx)
 
+### WSPR RX
+
+set(MODE_CPPSRC
+	proc_wspr_rx.cpp
+	wspr_portapack.cpp
+	wspr_lib/wspr_unpack.cpp
+	wspr_lib/wspr_decode.cpp
+)
+set(MODE_FLAGS "-Os")
+
+# This image runs the decimator with -O3 instead of the -Os object in
+# baseband_shared, the mode itself is built for size. The file is added after
+# DeclareTargets() so it does not receive MODE_FLAGS; the option is bound to
+# this target because the source property is also seen by baseband_shared.
+DeclareTargets(PWSR wspr_rx
+	"$<FILTER:$<TARGET_OBJECTS:baseband_shared>,EXCLUDE,/dsp_decimate[.]cpp[.](o|obj)$>")
+set(MODE_FLAGS "-O3")
+
+target_sources(baseband_wspr_rx.elf PRIVATE dsp_decimate.cpp)
+set_property(SOURCE dsp_decimate.cpp APPEND PROPERTY COMPILE_OPTIONS
+	"$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,baseband_wspr_rx.elf>:-O3>")
+target_compile_definitions(baseband_wspr_rx.elf PRIVATE WSPR_RX_EARLY_REPORTS)
+
+# Reserve RAM for the 16 KiB capture DMA buffer and the other startup
+# allocations. FEC runs on its own stack. Only WSPR uses this process stack size.
+target_link_options(baseband_wspr_rx.elf PRIVATE "LINKER:--defsym,__process_stack_size__=0x400")
+
 ### Horus RX
 
 set(MODE_CPPSRC
@@ -889,6 +921,36 @@ set(MODE_CPPSRC
 	horus/horus_frame.cpp
 )
 DeclareTargets(PHRS horus_rx)
+
+### DAB Rx
+#
+# External app image (dab_rx). Keep in step with application/external/external.cmake.
+# The subchannel cap (dab::kMaxCodedBitsPerCif, dab_common.hpp) sizes DabProcessor's
+# largest members.
+
+# -Os -falign-functions=2: fits the code bank while preserving hot-loop inlining on PRALINE;
+# on HackRF One, -fno-inline-small-functions shrinks cold code while hot leaves use always_inline.
+if(BOARD STREQUAL "PRALINE")
+	set(MODE_FLAGS "-Os -falign-functions=2")
+else()
+	set(MODE_FLAGS "-Os -falign-functions=2 -fno-inline-small-functions -fmerge-all-constants")
+endif()
+
+set(MODE_CPPSRC
+	proc_dab.cpp
+	dab_audio_out.cpp
+	${COMMON}/dab/dab_common.cpp
+	${COMMON}/dab/dab_ofdm.cpp
+	${COMMON}/dab/dab_fec.cpp
+	${COMMON}/dab/dab_plus.cpp
+	${COMMON}/dab/dab_aac.cpp
+)
+if(BOARD STREQUAL "PRALINE")
+	list(APPEND MODE_CPPSRC ${COMMON}/dab/dab_sbr.cpp)
+endif()
+DeclareTargets(PDAB dab_rx)
+
+set(MODE_FLAGS "-O3")
 
 ### SD over USB
 
@@ -923,6 +985,121 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PCHT subghz_chat)
 
+### Meteor LRPT Rx
+
+set(MODE_CPPSRC
+	proc_lrpt_rx.cpp
+	lrpt_demod.cpp
+)
+DeclareTargets(PLRP lrpt_rx)
+
+### GSM RX
+
+if(NOT BOARD STREQUAL "PRALINE")
+	set(MODE_FLAGS "-Os -falign-functions=2 -fno-inline-small-functions -fmerge-all-constants")
+endif()
+
+set(MODE_CPPSRC
+	proc_gsm_rx.cpp
+	gsm_l1_l2_l3.cpp
+)
+DeclareTargets(PGSM gsm_rx)
+
+### LTE RX
+
+set(MODE_CPPSRC
+	proc_lte_rx.cpp
+	lte_dsp.cpp
+)
+DeclareTargets(PLTE lte_rx)
+
+### Iridium IRA RX
+
+set(MODE_CPPSRC
+	proc_iridium_rx.cpp
+	iridium_dsp.cpp
+)
+DeclareTargets(PIRA iridium_rx)
+
+### 5G NR RX
+
+set(MODE_CPPSRC
+	proc_nr_rx.cpp
+	nr_dsp.cpp
+)
+DeclareTargets(PNR5 nr_rx)
+
+### 3G UMTS RX
+
+set(MODE_CPPSRC
+	proc_umts_rx.cpp
+	umts_dsp.cpp
+)
+DeclareTargets(PUMT umts_rx)
+
+### Wi-Fi 802.11b RX
+
+set(MODE_CPPSRC
+	proc_wifi_rx.cpp
+	wifi_dsp.cpp
+)
+DeclareTargets(PWIF wifi_rx)
+
+### Analog FPV video RX
+#
+# External app image (fpv_rx). The decoder is fpv_video.hpp, which also builds on a PC.
+
+set(MODE_CPPSRC
+	proc_fpv_rx.cpp
+)
+DeclareTargets(PFPV fpv_rx)
+
+### Wi-Fi 802.11b TX
+
+set(MODE_CPPSRC
+	proc_wifi_tx.cpp
+)
+DeclareTargets(PWFT wifi_tx)
+
+### ANT+ RX
+
+set(MODE_CPPSRC
+	proc_antplus_rx.cpp
+	antplus_dsp.cpp
+)
+DeclareTargets(PANT antplus_rx)
+
+### ANT+ TX
+
+set(MODE_CPPSRC
+	proc_antplus_tx.cpp
+)
+DeclareTargets(PANX antplus_tx)
+
+### PAL / NTSC TV TX
+
+set(MODE_FLAGS "-O3 -falign-functions=2 -fmerge-all-constants")
+
+set(MODE_CPPSRC
+	proc_tv_tx.cpp
+)
+DeclareTargets(PTVX tv_tx)
+
+### TEMPEST Monitor RX
+
+set(MODE_CPPSRC
+	proc_tempest_rx.cpp
+)
+DeclareTargets(PTMP tempest_rx)
+
+### GPS L1 C/A Real-Time TX
+
+set(MODE_CPPSRC
+	proc_gps_tx.cpp
+)
+DeclareTargets(PGTX gps_tx)
+
+set(MODE_FLAGS "-O3")
 
 set(MODE_CPPSRC
 	sd_over_usb/proc_sd_over_usb.cpp

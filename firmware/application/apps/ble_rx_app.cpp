@@ -23,6 +23,7 @@
  */
 
 #include "ble_rx_app.hpp"
+#include "chibios_cpp.hpp"
 #include "ui_modemsetup.hpp"
 
 #include "modems.hpp"
@@ -533,7 +534,7 @@ BLERxView::BLERxView(NavigationView& nav)
         logging = v;
 
         if (logger && logging)
-            logger->append(bletx_dir.string() + "/Packets/BLETx_" + to_string_timestamp(rtc_time::now()) + ".TXT");
+            logger->append(blerx_dir.string() + "/Logs/BLERx_" + to_string_timestamp(rtc_time::now()) + ".TXT");
     };
 
     check_serial_log.on_select = [this](Checkbox&, bool v) {
@@ -968,7 +969,7 @@ void BLERxView::on_timer() {
     static int heap_check_counter = 0;
     if (++heap_check_counter >= 60) {
         heap_check_counter = 0;
-        size_t heap_free = chCoreStatus();
+        size_t heap_free = chibios::heap_size() - chibios::heap_used();
         if (heap_free < 4096) {  // Less than 4KB free
             // Emergency: clear old entries
             while (recent.size() > (max_recent_entries - 1)) {
