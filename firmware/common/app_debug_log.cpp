@@ -21,18 +21,18 @@
 
 #include "app_debug_log.hpp"
 
-#include <array>
-
 namespace app_debug_log {
 namespace {
 
-std::array<std::string, CAPACITY> ring_{};
+// Allocated on the first push, so an unused log costs no RAM.
+std::vector<std::string> ring_{};
 size_t next_write_ = 0;
 size_t count_ = 0;
 
 }  // namespace
 
 void push(const std::string& line) {
+    if (ring_.empty()) ring_.resize(CAPACITY);
     ring_[next_write_] = line;
     next_write_ = (next_write_ + 1) % CAPACITY;
     if (count_ < CAPACITY) count_++;
